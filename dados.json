@@ -1,0 +1,20 @@
+{
+ "avisos": "Bem-vindos ao AsafePlay! Toque em Editar avisos para atualizar o quadro.",
+ "letras": [],
+ "cifras": [
+  {"id":"c01","t":"Teu Amor Não Falha","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c02","t":"Estações","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c03","t":"Meia-Noite","a":"Fhop Music","key":"","x":"","tr":0,"esc":false},
+  {"id":"c04","t":"O Hino","a":"Fernandinho","key":"","x":"","tr":0,"esc":false},
+  {"id":"c05","t":"Medley Vitorioso És","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c06","t":"Galileu","a":"Fernandinho","key":"","x":"","tr":0,"esc":false},
+  {"id":"c07","t":"Medley Só Tu És Santo","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c08","t":"Medley Tudo é Perda","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c09","t":"Medley Vem Me Buscar","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c10","t":"Medley Só Tu És Santo (Tour Adore)","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c11","t":"Leão de Judá","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c12","t":"Medley O Que Tua Glória","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c13","t":"Medley Ditosa Cidade","a":"","key":"","x":"","tr":0,"esc":false},
+  {"id":"c14","t":"Seu Sangue","a":"Fernandinho","key":"","x":"","tr":0,"esc":false}
+ ]
+}
