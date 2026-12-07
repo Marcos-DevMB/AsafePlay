@@ -81,6 +81,10 @@ nav a{flex:1;text-align:center}
 #dock{bottom:70px;right:10px}
 .tiles{grid-template-columns:1fr 1fr}
 }
+.ro [data-a=editAv],.ro [data-a=newL],.ro [data-a=editL],.ro [data-a=newC],.ro [data-a=editC],.ro [data-a=imp],.ro [data-a=pull]{display:none}
+.ro [data-a=togC]{pointer-events:none}
+dialog{background:var(--bg2);color:var(--tx);border:1px solid var(--ln);border-radius:16px;width:min(92vw,360px);padding:20px}
+dialog::backdrop{background:rgba(5,8,20,.7)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -92,6 +96,7 @@ nav a{flex:1;text-align:center}
     <a href="#letras" data-v="letras">Letras</a>
     <a href="#cifras" data-v="cifras">Cifras</a>
   </nav>
+  <button class="btn" id="lg" data-a="login" hidden>Entrar</button>
 </header>
 <main id="app"></main>
 <div id="dock" hidden>
@@ -103,10 +108,21 @@ nav a{flex:1;text-align:center}
   </div>
   <iframe id="yt" title="Player do YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 </div>
+<dialog id="dl"><h2 style="margin-top:0">Entrar para editar</h2>
+  <label for="lem">E-mail</label><input id="lem" type="email" autocomplete="username">
+  <label for="lpw">Senha</label><input id="lpw" type="password" autocomplete="current-password">
+  <div class="acts"><button class="btn pri" data-a="dologin">Entrar</button><button class="btn" data-a="cancelLogin">Cancelar</button></div>
+</dialog>
 <input type="file" id="fi" accept=".json" hidden>
 <div id="toast" role="status"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+/* ===== BANCO DE DADOS (Firebase) =====
+   Cole aqui a configuração do seu projeto Firebase. Enquanto estiver vazio, o site funciona só neste aparelho. */
+const CFG={apiKey:"AIzaSyDzZuQAAOqkfpVMCgPWoHGySBQBXwzzP4c",authDomain:"asafeplay-2318a.firebaseapp.com",projectId:"asafeplay-2318a",storageBucket:"asafeplay-2318a.firebasestorage.app",messagingSenderId:"728816437966",appId:"1:728816437966:web:e1cd428424f01315c79e9f"};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='louvor.v1';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -118,7 +134,13 @@ let D,S={v:'home',l:null,c:null,eL:0,eC:0,q:'',yt:null},sc={on:0,sp:3,r:0};
 try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
 const fresh=!D;
 if(!D)D=JSON.parse(JSON.stringify(SEED));
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Não foi possível salvar neste navegador')}};
+const ON=!!CFG.projectId&&!!window.firebase;
+let db,au;if(ON){firebase.initializeApp(CFG);db=firebase.firestore();au=firebase.auth()}
+const ref=()=>db.collection('grupo').doc('dados');
+const local=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Não foi possível salvar neste navegador')}};
+const save=()=>{local();if(ON&&au.currentUser)ref().set(JSON.parse(JSON.stringify({avisos:D.avisos,letras:D.letras,cifras:D.cifras}))).catch(()=>toast('Não foi possível salvar no banco'))};
+let TR={};try{TR=JSON.parse(localStorage.getItem('louvor.tr'))||{}}catch(e){}
+const trOf=x=>TR[x.id]||0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)}
 
 /* ---------- cifras: acordes e transposição ---------- */
@@ -131,9 +153,9 @@ function txLine(l,n,f){return l.replace(/(\S+)(\s*)/g,(m,t,s,off,str)=>{const t2
  return t2+(off+m.length>=str.length?s:' '.repeat(Math.max(s.length?1:0,s.length-d)))})}
 function root(x){let k=(x.key||'').trim();if(!k){const l=x.x.split('\n').find(isCh);k=l?l.trim().split(/\s+/)[0]:''}
  const m=/^[A-G][#b]?(m(?!aj))?/.exec(k);return m?m[0]:''}
-function useFlat(x,r){const i=(idx(r.replace(/m$/,''))+(x.tr||0)+120)%12;return (/m$/.test(r)?[0,2,3,5,7,10]:[1,3,5,6,8,10]).includes(i)}
-function keyOf(x){const r=root(x);return r?(x.tr?tx(r,x.tr,useFlat(x,r)):r):'-'}
-function cBody(x){const n=x.tr||0,f=n&&useFlat(x,root(x));
+function useFlat(x,r){const i=(idx(r.replace(/m$/,''))+trOf(x)+120)%12;return (/m$/.test(r)?[0,2,3,5,7,10]:[1,3,5,6,8,10]).includes(i)}
+function keyOf(x){const r=root(x);return r?(trOf(x)?tx(r,trOf(x),useFlat(x,r)):r):'-'}
+function cBody(x){const n=trOf(x),f=n&&useFlat(x,root(x));
  return x.x.split('\n').map(l=>isCh(l)?`<span class="ch">${esc(n?txLine(l,n,f):l)}</span>`
   :/^\s*(\[.*\]|\(.*\)|\S.{0,24}:)\s*$/.test(l)?`<span class="sc">${esc(l)}</span>`:esc(l)).join('\n')}
 
@@ -229,11 +251,14 @@ function route(){const v=(location.hash||'#home').slice(1);S.v=['home','letras',
 /* ---------- ações ---------- */
 const A={
  go:v=>location.hash=v,
+ login:()=>{if(au.currentUser)au.signOut().then(()=>toast('Saiu do modo edição'));else{$('#dl').showModal()}},
+ cancelLogin:()=>$('#dl').close(),
+ dologin:()=>au.signInWithEmailAndPassword($('#lem').value.trim(),$('#lpw').value).then(()=>{$('#dl').close();$('#lpw').value='';toast('Modo edição ativo')}).catch(()=>toast('E-mail ou senha incorretos')),
  editAv:v=>{S.eA=+v;render()},
  saveAv:()=>{D.avisos=$('#av').value;S.eA=0;save();render();toast('Avisos atualizados')},
  openL:id=>{S.l=id;S.eL=0;render();scrollTo(0,0)},
  stepL:d=>{const a=L();if(!a.length)return;const i=a.findIndex(x=>x.id===S.l);S.l=a[(i+ +d+a.length)%a.length].id;render();scrollTo(0,0)},
- fsL:d=>{D.fl=Math.min(60,Math.max(16,(D.fl||24)+ +d));save();render()},
+ fsL:d=>{D.fl=Math.min(60,Math.max(16,(D.fl||24)+ +d));local();render()},
  play:id=>{const x=L().find(y=>y.id===id);dock(yid(x&&x.y))},
  newL:()=>{S.eL='new';render();scrollTo(0,0)},editL:()=>{S.eL='edit';render();scrollTo(0,0)},cancelL:()=>{S.eL=0;render()},
  saveL:()=>{const t=$('#lt').value.trim();if(!t)return toast('Dê um título à letra');
@@ -244,8 +269,8 @@ const A={
  openC:id=>{S.c=id;S.eC=0;render();scrollTo(0,0)},
  backC:()=>{stopScr();S.c=null;S.eC=0;render()},
  togC:id=>{const x=D.cifras.find(y=>y.id===id);x.esc=!x.esc;save();render()},
- tr:n=>{const x=curC();x.tr=+n===0?0:(((x.tr||0)+ +n)%12+12)%12;save();render()},
- fsC:d=>{D.fc=Math.min(36,Math.max(11,(D.fc||17)+ +d));save();render()},
+ tr:n=>{const x=curC();TR[x.id]=+n===0?0:((trOf(x)+ +n)%12+12)%12;try{localStorage.setItem('louvor.tr',JSON.stringify(TR))}catch(e){}render()},
+ fsC:d=>{D.fc=Math.min(36,Math.max(11,(D.fc||17)+ +d));local();render()},
  scr:toggleScr,
  newC:()=>{S.eC='new';render();scrollTo(0,0)},editC:()=>{stopScr();S.eC='edit';render();scrollTo(0,0)},cancelC:()=>{S.eC=0;render()},
  saveC:()=>{const t=$('#ct').value.trim();if(!t)return toast('Dê um título à cifra');
@@ -279,9 +304,17 @@ $('#app').addEventListener('touchend',e=>{if(S.v!=='letras'||S.eL)return;
  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
  if(Math.abs(dx)>70&&Math.abs(dy)<50)A.stepL(dx<0?1:-1)},{passive:true});
 addEventListener('hashchange',route);
+$('#lg').hidden=!ON;document.body.classList.toggle('ro',ON);
+if(ON){
+ au.onAuthStateChanged(u=>{document.body.classList.toggle('ro',!u);$('#lg').textContent=u?'Sair':'Entrar';if(!S.eL&&!S.eC&&!S.eA)render()});
+ ref().onSnapshot(s=>{if(!s.exists)return;const o=s.data();
+  if(JSON.stringify([o.avisos,o.letras,o.cifras])===JSON.stringify([D.avisos,D.letras,D.cifras]))return;
+  D={avisos:o.avisos||'',letras:o.letras||[],cifras:o.cifras||[],fc:D.fc,fl:D.fl};local();
+  if(!S.eL&&!S.eC&&!S.eA)render()},()=>toast('Sem conexão com o banco'));
+}
 route();
 /* primeiro acesso: se existir dados.json no repositório, carrega como ponto de partida */
-if(fresh)fetch('dados.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o&&o.letras&&o.cifras)load(o)}).catch(()=>{});
+if(fresh&&!ON)fetch('dados.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(o&&o.letras&&o.cifras)load(o)}).catch(()=>{});
 </script>
 </body>
 </html>
