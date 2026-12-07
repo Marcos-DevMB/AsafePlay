@@ -69,7 +69,7 @@ label{display:block;margin:14px 0 4px;color:var(--mu);font-size:14px}
 #dock{position:fixed;right:14px;bottom:14px;width:340px;max-width:calc(100% - 28px);background:var(--bg2);border:1px solid var(--ln);border-radius:14px;z-index:25;overflow:hidden}
 #dock[hidden]{display:none}
 #dock .dh{display:flex;gap:6px;padding:8px}
-#dock .dh input{padding:6px 10px}
+#ytt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:center;font-weight:600;padding-left:4px}
 #dock iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
 #dock.min iframe{aspect-ratio:auto;height:70px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--au);color:#241a00;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
@@ -101,12 +101,12 @@ dialog::backdrop{background:rgba(5,8,20,.7)}
 <main id="app"></main>
 <div id="dock" hidden>
   <div class="dh">
-    <input id="yin" placeholder="Colar link do YouTube" aria-label="Link do YouTube">
-    <button class="btn" data-a="ytgo">Tocar</button>
+    <span id="ytt"></span>
+    <button class="btn" id="ytp" data-a="ytp" aria-label="Tocar ou pausar">❚❚</button>
     <button class="btn" data-a="ytmin" aria-label="Minimizar">–</button>
     <button class="btn" data-a="ytx" aria-label="Fechar player">✕</button>
   </div>
-  <iframe id="yt" title="Player do YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  <iframe id="yt" title="Player do YouTube" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 </div>
 <dialog id="dl"><h2 style="margin-top:0">Entrar para editar</h2>
   <label for="lem">E-mail</label><input id="lem" type="email" autocomplete="username">
@@ -179,8 +179,11 @@ function toggleScr(){if(sc.on)return stopScr();sc.on=1;let t0=performance.now(),
 
 /* ---------- player do YouTube (fora da área que re-renderiza, então não para ao navegar) ---------- */
 const yid=u=>(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/.exec(u||'')||[])[1];
-function dock(v){const d=$('#dock');d.hidden=false;d.classList.remove('min');document.body.classList.add('dk');
- if(v&&S.yt!==v){S.yt=v;$('#yt').src=`https://www.youtube-nocookie.com/embed/${v}?autoplay=1&playsinline=1&rel=0`}}
+function setP(on){S.pl=on;$('#ytp').textContent=on?'❚❚':'▶'}
+const yc=fn=>{try{$('#yt').contentWindow.postMessage(JSON.stringify({event:'command',func:fn,args:''}),'*')}catch(e){}};
+function dock(v,t){const d=$('#dock');d.hidden=false;d.classList.remove('min');document.body.classList.add('dk');
+ if(t)$('#ytt').textContent=t;
+ if(v&&S.yt!==v){S.yt=v;setP(1);$('#yt').src=`https://www.youtube.com/embed/${v}?autoplay=1&playsinline=1&rel=0&enablejsapi=1`+(location.protocol.startsWith('http')?'&origin='+encodeURIComponent(location.origin):'')}}
 
 /* ---------- telas ---------- */
 const L=()=>D.letras,curL=()=>L().find(x=>x.id===S.l)||L()[0],curC=()=>D.cifras.find(x=>x.id===S.c);
@@ -218,7 +221,7 @@ function vLetras(){
  <button class="ic" data-a="stepL" data-id="1" aria-label="Próxima letra">›</button></div>
  <h1>${esc(c.t)}</h1>
  <div class="acts" style="margin:8px 0"><button class="ic" data-a="fsL" data-id="-2">A−</button><button class="ic" data-a="fsL" data-id="2">A+</button>
- <button class="btn" data-a="play" data-id="${c.id}">${yid(c.y)?'▶ Ouvir esta':'♪ Player'}</button>
+ ${yid(c.y)?`<button class="btn" data-a="play" data-id="${c.id}">▶ Ouvir esta</button>`:''}
  <button class="btn" data-a="editL">Editar</button><button class="btn" data-a="newL">+ Nova</button></div>
  <div class="lyt">${esc(c.x)||'<span class="mu">Sem letra. Toque em Editar.</span>'}</div>`}
 
@@ -269,7 +272,7 @@ const A={
  openL:id=>{S.l=id;S.eL=0;render();scrollTo(0,0)},
  stepL:d=>{const a=L();if(!a.length)return;const i=a.findIndex(x=>x.id===S.l);S.l=a[(i+ +d+a.length)%a.length].id;render();scrollTo(0,0)},
  fsL:d=>{D.fl=Math.min(60,Math.max(16,(D.fl||24)+ +d));local();render()},
- play:id=>{const x=L().find(y=>y.id===id);dock(yid(x&&x.y))},
+ play:id=>{const x=L().find(y=>y.id===id);if(x&&yid(x.y))dock(yid(x.y),x.t)},
  newL:()=>{S.eL='new';render();scrollTo(0,0)},editL:()=>{S.eL='edit';render();scrollTo(0,0)},cancelL:()=>{S.eL=0;render()},
  saveL:()=>{const t=$('#lt').value.trim();if(!t)return toast('Dê um título à letra');
   const n=S.eL==='new',x=n?{id:uid()}:curL();
@@ -288,7 +291,7 @@ const A={
   Object.assign(x,{t,a:$('#ca').value.trim(),key:$('#ck').value.trim(),x:$('#cx').value,esc:$('#ce').checked});
   if(n)D.cifras.push(x);S.c=x.id;S.eC=0;save();render();toast('Cifra salva')},
  delC:()=>{if(!confirm('Excluir esta cifra?'))return;D.cifras=D.cifras.filter(x=>x.id!==S.c);S.c=null;S.eC=0;save();render()},
- ytgo:()=>{const v=yid($('#yin').value);if(!v)return toast('Link do YouTube inválido');dock(v)},
+ ytp:()=>{yc(S.pl?'pauseVideo':'playVideo');setP(!S.pl)},
  ytmin:()=>{const d=$('#dock');d.classList.toggle('min');document.body.classList.toggle('dk',!d.classList.contains('min'))},
  ytx:()=>{$('#dock').hidden=true;$('#yt').src='about:blank';S.yt=null;document.body.classList.remove('dk')},
  exp:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='dados.json';a.click()},
@@ -314,6 +317,9 @@ $('#app').addEventListener('touchend',e=>{if(S.v!=='letras'||S.eL)return;
  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
  if(Math.abs(dx)>70&&Math.abs(dy)<50)A.stepL(dx<0?1:-1)},{passive:true});
 addEventListener('hashchange',route);
+$('#yt').addEventListener('load',()=>{try{$('#yt').contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}});
+addEventListener('message',e=>{if(e.origin!=='https://www.youtube.com')return;let d;try{d=JSON.parse(e.data)}catch(x){return}
+ const st=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;if(st===1)setP(1);else if(st===2||st===0)setP(0)});
 $('#lg').hidden=!ON;document.body.classList.toggle('ro',ON);
 if(ON){
  au.onAuthStateChanged(u=>{document.body.classList.toggle('ro',!u);$('#lg').textContent=u?'Sair':'Entrar';if(!S.eL&&!S.eC&&!S.eA)render()});
