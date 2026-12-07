@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12162a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AsafePlay">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>AsafePlay | Gestor do grupo de louvor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +18,10 @@
 :root{--bg:#12162a;--bg2:#1a2040;--cd:#222a55;--ln:#34406f;--tx:#eef0fb;--mu:#9ba5d3;--au:#f3b94d;--te:#62d2c0;--rd:#ff8585;--fl:24px;--fc:17px;color-scheme:dark}
 body{margin:0;background:radial-gradient(900px 500px at 85% -10%,#2b3470 0,transparent 60%),var(--bg);color:var(--tx);font:16px/1.55 Figtree,system-ui,sans-serif;min-height:100vh}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:rgba(18,22,42,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
-.brand{font:700 22px Fraunces,serif;color:var(--au)}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px Fraunces,serif;color:var(--au)}
+.brand img{width:34px;height:34px;display:block}
+.hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hero img{width:72px;height:72px}
 nav{display:flex;gap:4px}
 nav a{color:var(--mu);text-decoration:none;padding:8px 16px;border-radius:99px;font-weight:600}
 nav a.on{background:var(--au);color:#241a00}
@@ -90,7 +98,7 @@ dialog::backdrop{background:rgba(5,8,20,.7)}
 </head>
 <body>
 <header>
-  <b class="brand">AsafePlay</b>
+  <b class="brand"><img src="icon-192.png" alt="">AsafePlay</b>
   <nav>
     <a href="#home" data-v="home">Início</a>
     <a href="#letras" data-v="letras">Letras</a>
@@ -130,7 +138,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const SEED={avisos:'Bem-vindos! Toque em Editar para atualizar os avisos do grupo.',
  letras:[{id:'ex1',t:'Letra de exemplo',x:'Primeira estrofe da letra\nSegunda linha da estrofe\n\nRefrão de exemplo\nApague e cadastre os seus hinos',y:'',esc:true}],
  cifras:[{id:'ex2',t:'Cifra de exemplo',a:'Apague depois',key:'G',tr:0,esc:true,x:'[Intro]\nG  D  Em  C\n\nRefrão:\nG            D\nLetra de exemplo, linha um\nEm           C\nLetra de exemplo, linha dois'}]};
-let D,S={v:'home',l:null,c:null,eL:0,eC:0,q:'',yt:null},sc={on:0,sp:3,r:0};
+let DP,D,S={v:'home',l:null,c:null,eL:0,eC:0,q:'',yt:null},sc={on:0,sp:3,r:0};
 try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
 const fresh=!D;
 if(!D)D=JSON.parse(JSON.stringify(SEED));
@@ -191,7 +199,7 @@ function vHome(){
  const ec=D.cifras.filter(x=>x.esc),el=L().filter(x=>x.esc);
  const li=(x,k,a)=>`<li><button data-a="${a}" data-id="${x.id}"><span>${esc(x.t)}</span><small>${k}${a==='openC'?' em '+esc(keyOf(x)):''}</small></button></li>`;
  const d=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- return `<section class="hero"><h1>Grupo de louvor</h1><p class="mu">${d}</p></section>
+ return `<section class="hero"><img src="icon-192.png" alt="Logo AsafePlay"><div><h1>Grupo de louvor</h1><p class="mu" style="margin:0">${d}</p></div>${DP?'<button class="btn pri" data-a="inst">Instalar app no celular</button>':''}</section>
  <h2 style="margin-top:0">Escala da semana</h2>
  ${ec.length||el.length?`<ul class="set">${ec.map(x=>li(x,'cifra','openC')).join('')}${el.map(x=>li(x,'letra','openL')).join('')}</ul>`
  :'<p class="mu">Nada na escala. Toque na estrela ★ de uma cifra, ou marque a letra no modo edição.</p>'}
@@ -264,6 +272,7 @@ function route(){const v=(location.hash||'#home').slice(1);S.v=['home','letras',
 /* ---------- ações ---------- */
 const A={
  go:v=>location.hash=v,
+ inst:()=>{DP.prompt();DP.userChoice.then(()=>{DP=null;render()})},
  login:()=>{if(au.currentUser)au.signOut().then(()=>toast('Saiu do modo edição'));else{$('#dl').showModal()}},
  cancelLogin:()=>$('#dl').close(),
  dologin:()=>au.signInWithEmailAndPassword($('#lem').value.trim(),$('#lpw').value).then(()=>{$('#dl').close();$('#lpw').value='';toast('Modo edição ativo')}).catch(()=>toast('E-mail ou senha incorretos')),
@@ -317,6 +326,9 @@ $('#app').addEventListener('touchend',e=>{if(S.v!=='letras'||S.eL)return;
  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
  if(Math.abs(dx)>70&&Math.abs(dy)<50)A.stepL(dx<0?1:-1)},{passive:true});
 addEventListener('hashchange',route);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e;if(S.v==='home'&&!S.eA)render()});
+addEventListener('appinstalled',()=>{DP=null;if(S.v==='home')render()});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('#yt').addEventListener('load',()=>{try{$('#yt').contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}});
 addEventListener('message',e=>{if(e.origin!=='https://www.youtube.com')return;let d;try{d=JSON.parse(e.data)}catch(x){return}
  const st=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;if(st===1)setP(1);else if(st===2||st===0)setP(0)});
