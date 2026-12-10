@@ -51,8 +51,13 @@ label{display:block;margin:14px 0 4px;color:var(--mu);font-size:14px}
 .chip.on.es::before{color:#06302a}
 .hero p{margin:0 0 18px;text-transform:capitalize}
 .set{list-style:none;margin:0;padding:0;border-left:3px solid var(--au)}
-.set li button,.row>button:first-child{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:12px;text-align:left;background:none;border:0;padding:11px 14px;cursor:pointer;border-radius:0 10px 10px 0}
-.set li button:hover,.row>button:first-child:hover{background:var(--cd)}
+.row>button:first-child{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:12px;text-align:left;background:none;border:0;padding:11px 14px;cursor:pointer;border-radius:0 10px 10px 0}
+.row>button:first-child:hover{background:var(--cd)}
+.set li{display:grid;grid-template-columns:1fr 84px 84px;align-items:center;gap:8px;padding:10px 12px}
+.set li+li{border-top:1px solid var(--ln)}
+.set li small{display:block;line-height:1.2}
+.set .btn{text-align:center;padding:9px 0}
+.set .btn:disabled{opacity:.3;cursor:default;border-color:var(--ln)}
 .set span{font-weight:600;font-size:18px}
 .tiles{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:22px}
 .tile{display:block;text-align:left;border:1px solid var(--ln);border-radius:18px;padding:20px;cursor:pointer;background:linear-gradient(160deg,var(--cd),var(--bg2))}
@@ -197,11 +202,14 @@ function dock(v,t){const d=$('#dock');d.hidden=false;d.classList.remove('min');d
 const L=()=>D.letras,curL=()=>L().find(x=>x.id===S.l)||L()[0],curC=()=>D.cifras.find(x=>x.id===S.c);
 function vHome(){
  const ec=D.cifras.filter(x=>x.esc),el=L().filter(x=>x.esc);
- const li=(x,k,a)=>`<li><button data-a="${a}" data-id="${x.id}"><span>${esc(x.t)}</span><small>${k}${a==='openC'?' em '+esc(keyOf(x)):''}</small></button></li>`;
+ const nk=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(),M=new Map();
+ const ent=x=>{const k=nk(x.t);if(!M.has(k))M.set(k,{t:x.t});return M.get(k)};
+ ec.forEach(x=>ent(x).c=x);el.forEach(x=>ent(x).l=x);
+ const li=r=>`<li><div><span>${esc(r.t)}</span>${r.c?`<small class="mu">Tom ${esc(keyOf(r.c))}</small>`:''}</div>${r.l?`<button class="btn" data-a="goL" data-id="${r.l.id}">Letra</button>`:'<button class="btn" disabled>Letra</button>'}${r.c?`<button class="btn pri" data-a="goC" data-id="${r.c.id}">Cifra</button>`:'<button class="btn" disabled>Cifra</button>'}</li>`;
  const d=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  return `<section class="hero"><img src="icon-192.png" alt="Logo AsafePlay"><div><h1>Grupo de louvor</h1><p class="mu" style="margin:0">${d}</p></div>${DP?'<button class="btn pri" data-a="inst">Instalar app no celular</button>':''}</section>
  <h2 style="margin-top:0">Escala da semana</h2>
- ${ec.length||el.length?`<ul class="set">${ec.map(x=>li(x,'cifra','openC')).join('')}${el.map(x=>li(x,'letra','openL')).join('')}</ul>`
+ ${M.size?`<ul class="set">${[...M.values()].map(li).join('')}</ul>`
  :'<p class="mu">Nada na escala. Toque na estrela ★ de uma cifra, ou marque a letra no modo edição.</p>'}
  <div class="tiles"><button class="tile" data-a="go" data-id="cifras"><b>Cifras</b><small>${D.cifras.length} cadastradas</small></button>
  <button class="tile" data-a="go" data-id="letras"><b>Letras</b><small>${L().length} cadastradas</small></button></div>
@@ -272,6 +280,8 @@ function route(){const v=(location.hash||'#home').slice(1);S.v=['home','letras',
 /* ---------- ações ---------- */
 const A={
  go:v=>location.hash=v,
+ goL:id=>{S.l=id;location.hash='letras'},
+ goC:id=>{S.c=id;location.hash='cifras'},
  inst:()=>{DP.prompt();DP.userChoice.then(()=>{DP=null;render()})},
  login:()=>{if(au.currentUser)au.signOut().then(()=>toast('Saiu do modo edição'));else{$('#dl').showModal()}},
  cancelLogin:()=>$('#dl').close(),
